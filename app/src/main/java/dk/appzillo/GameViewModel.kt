@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.random.Random
 
@@ -32,8 +34,44 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             return if (last == today || last == yesterday) state.streak else 0
         }
 
+    /** En nyere version på GitHub, hvis der er en. */
+    var availableUpdate by mutableStateOf<AppUpdate?>(null)
+        private set
+
+    val installedVersion: String = UpdateChecker.installedVersionName(app)
+
+    private var lastUpdateCheck = 0L
+
     init {
         refreshDay()
+    }
+
+    /**
+     * Tjekker GitHub for en nyere version. Automatiske tjek sker højst én gang i timen;
+     * ved [manual] tjek får brugeren altid et svar via [onResult].
+     */
+    fun checkForUpdates(manual: Boolean = false, onResult: (String) -> Unit = {}) {
+        val now = System.currentTimeMillis()
+        if (!manual && now - lastUpdateCheck < 60 * 60 * 1000) return
+        lastUpdateCheck = now
+        viewModelScope.launch {
+            try {
+                val update = UpdateChecker.check(getApplication())
+                availableUpdate = update
+                if (manual) {
+                    onResult(
+                        if (update == null) "Du har den nyeste version ($installedVersion)"
+                        else "Version ${update.versionName} er klar til download!"
+                    )
+                }
+            } catch (e: Exception) {
+                if (manual) onResult("Kunne ikke tjekke for opdateringer – er du på nettet?")
+            }
+        }
+    }
+
+    fun dismissUpdate() {
+        availableUpdate = null
     }
 
     /** Kaldes når appen kommer frem – sørger for ny udfordring hvis det er blevet en ny dag. */

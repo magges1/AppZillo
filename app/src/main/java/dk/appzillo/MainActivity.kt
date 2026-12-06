@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -49,6 +50,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -78,7 +80,12 @@ fun AppZilloScreen(vm: GameViewModel = viewModel()) {
     var showAddDialog by remember { mutableStateOf(false) }
 
     // Hvis appen har ligget i baggrunden natten over, skal der komme en ny dag.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshDay() }
+    // Tjekker også GitHub for en ny version (højst én gang i timen).
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        vm.refreshDay()
+        vm.checkForUpdates()
+    }
+    val uriHandler = LocalUriHandler.current
 
     fun announce(message: String?) {
         if (message == null) return
@@ -92,6 +99,11 @@ fun AppZilloScreen(vm: GameViewModel = viewModel()) {
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("AppZillo", fontWeight = FontWeight.Bold) },
+                actions = {
+                    IconButton(onClick = { vm.checkForUpdates(manual = true) { announce(it) } }) {
+                        Icon(Icons.Filled.Refresh, contentDescription = "Tjek for opdatering")
+                    }
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -112,6 +124,15 @@ fun AppZilloScreen(vm: GameViewModel = viewModel()) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            vm.availableUpdate?.let { update ->
+                item {
+                    UpdateCard(
+                        update = update,
+                        onDownload = { uriHandler.openUri(update.downloadUrl) },
+                        onLater = { vm.dismissUpdate() },
+                    )
+                }
+            }
             item { ProgressCard(vm.level, vm.visibleStreak) }
             item {
                 ChallengeCard(
@@ -164,6 +185,14 @@ fun AppZilloScreen(vm: GameViewModel = viewModel()) {
                     )
                 }
             }
+            item {
+                Text(
+                    "Version ${vm.installedVersion}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+            }
         }
     }
 
@@ -175,6 +204,27 @@ fun AppZilloScreen(vm: GameViewModel = viewModel()) {
                 showAddDialog = false
             },
         )
+    }
+}
+
+@Composable
+fun UpdateCard(update: AppUpdate, onDownload: () -> Unit, onLater: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text("⬆️ Ny version klar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "AppZillo ${update.versionName} ligger på GitHub. Hent den og åbn filen for at opdatere – dine point bliver gemt.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onDownload) { Text("Hent opdatering") }
+                TextButton(onClick = onLater) { Text("Senere") }
+            }
+        }
     }
 }
 
