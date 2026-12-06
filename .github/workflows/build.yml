@@ -32,9 +32,9 @@ jobs:
       - name: Vis byggefejl
         if: failure()
         run: |
-          grep -E "^e: |What went wrong|Exception|error:|> " build.log | head -n 40 | while IFS= read -r line; do
-            echo "::error::$line"
-          done
+          # GitHub viser kun ca. 10 annotationer pr. trin, så saml fejlen i én besked.
+          msg=$( { grep -E "^e: " build.log | head -n 8; grep -A 6 "What went wrong" build.log | head -n 8; } | tr '\n' ' ' )
+          echo "::error::$msg"
 
       - name: Omdøb APK
         run: cp app/build/outputs/apk/release/app-release.apk AppZillo.apk
