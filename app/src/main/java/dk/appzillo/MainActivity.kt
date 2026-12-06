@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -72,13 +73,16 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppZilloScreen(vm: GameViewModel = viewModel()) {
+fun AppZilloScreen(vm: GameViewModel = viewModel(), updates: UpdateViewModel = viewModel()) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var showAddDialog by remember { mutableStateOf(false) }
 
     // Hvis appen har ligget i baggrunden natten over, skal der komme en ny dag.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshDay() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        vm.refreshDay()
+        updates.onResume()
+    }
 
     fun announce(message: String?) {
         if (message == null) return
@@ -92,6 +96,11 @@ fun AppZilloScreen(vm: GameViewModel = viewModel()) {
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("AppZillo", fontWeight = FontWeight.Bold) },
+                actions = {
+                    IconButton(onClick = updates::check) {
+                        Icon(Icons.Filled.Refresh, contentDescription = "Søg efter opdatering")
+                    }
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -166,6 +175,8 @@ fun AppZilloScreen(vm: GameViewModel = viewModel()) {
             }
         }
     }
+
+    UpdateDialog(updates)
 
     if (showAddDialog) {
         AddTaskDialog(

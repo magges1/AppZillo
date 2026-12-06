@@ -10,7 +10,9 @@ En lille Android-app der gør hverdagen til et spil: klar dine daglige opgaver, 
 3. Første gang spørger telefonen, om browseren må installere ukendte apps – tillad det.
 4. Tryk **Installer**.
 
-Nye versioner installeres på samme måde – de lægger sig oven i den gamle, og dine point bliver gemt.
+## Opdater appen
+
+Tryk på ↻ øverst til højre i appen. Er der en ny version, henter appen den direkte fra GitHub og starter installationen. Første gang skal du give AppZillo lov til at installere opdateringer (appen viser vej til indstillingen). Dine point bliver gemt.
 
 ## Hvad kan appen?
 
