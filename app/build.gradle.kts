@@ -1,3 +1,5 @@
+import java.security.KeyStore
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -30,7 +32,7 @@ android {
             storePassword = "appzillo"
             keyPassword = "appzillo"
             // Nøglen er lavet uden for Java, så vi læser dens navn (alias) direkte fra filen.
-            keyAlias = java.security.KeyStore.getInstance("PKCS12").run {
+            keyAlias = KeyStore.getInstance("PKCS12").run {
                 keystoreFile.inputStream().use { load(it, "appzillo".toCharArray()) }
                 aliases().nextElement()
             }
