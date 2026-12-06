@@ -27,7 +27,7 @@ android {
             storeFile = file("appzillo-debug.p12")
             storeType = "pkcs12"
             storePassword = "appzillo"
-            keyAlias = "appzillo"
+            keyAlias = "1"
             keyPassword = "appzillo"
         }
     }
