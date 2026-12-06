@@ -24,11 +24,16 @@ android {
         // Fælles nøgle, så alle builds (lokalt og på GitHub) er signeret ens.
         // Det er en simpel hobby-nøgle – skal udskiftes inden appen kommer i Play Store.
         create("appzillo") {
-            storeFile = file("appzillo-debug.p12")
+            val keystoreFile = file("appzillo-debug.p12")
+            storeFile = keystoreFile
             storeType = "pkcs12"
             storePassword = "appzillo"
-            keyAlias = "appzillo"
             keyPassword = "appzillo"
+            // Nøglen er lavet uden for Java, så vi læser dens navn (alias) direkte fra filen.
+            keyAlias = java.security.KeyStore.getInstance("PKCS12").run {
+                keystoreFile.inputStream().use { load(it, "appzillo".toCharArray()) }
+                aliases().nextElement()
+            }
         }
     }
 
